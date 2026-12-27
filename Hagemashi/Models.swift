@@ -1,0 +1,86 @@
+import Foundation
+import SwiftData
+
+/// An emotion the user added.
+@Model
+final class Emotion {
+    var name: String
+    var emoji: String
+    var createdAt: Date
+    @Relationship(deleteRule: .cascade, inverse: \NoteScore.emotion) private var scores: [NoteScore] = []
+
+    init(name: String, emoji: String = "") {
+        self.name = name
+        self.emoji = emoji
+        self.createdAt = .now
+    }
+
+    /// The given notes, with those likely to help most with this emotion first.
+    func ranked(_ notes: [Note]) -> [Note] {
+        var generator = SystemRandomNumberGenerator()
+        return notes
+            .map { note in
+                let helpfulness = score(for: note)?.helpfulness ?? Helpfulness()
+                return (note: note, sample: helpfulness.sample(using: &generator))
+            }
+            .sorted { $0.sample > $1.sample }
+            .map(\.note)
+    }
+
+    /// Records how much a note helped with this emotion, replacing `previous` if the user
+    /// changed their mind.
+    func rate(_ note: Note, _ rating: Rating, replacing previous: Rating?) {
+        let score = score(for: note) ?? addScore(for: note)
+        if let previous {
+            score.points -= previous.points
+            score.ratingCount -= 1
+        }
+        score.points += rating.points
+        score.ratingCount += 1
+    }
+
+    private func score(for note: Note) -> NoteScore? {
+        scores.first { $0.note == note }
+    }
+
+    private func addScore(for note: Note) -> NoteScore {
+        let score = NoteScore()
+        modelContext?.insert(score)
+        score.note = note
+        score.emotion = self
+        return score
+    }
+}
+
+/// A message or reminder the user wrote. It can be shown for any emotion.
+@Model
+final class Note {
+    enum Kind: String, Codable, CaseIterable {
+        case message, reminder
+    }
+
+    var kind: Kind
+    var text: String
+    var createdAt: Date = Date.now
+    @Relationship(deleteRule: .cascade, inverse: \NoteScore.note) private var scores: [NoteScore] = []
+
+    init(kind: Kind, text: String) {
+        self.kind = kind
+        self.text = text
+    }
+}
+
+/// How much one note has helped with one emotion.
+@Model
+final class NoteScore {
+    var emotion: Emotion?
+    var note: Note?
+    var points = 0
+    var ratingCount = 0
+
+    init() {}
+
+    var helpfulness: Helpfulness {
+        Helpfulness(points: points, ratingCount: ratingCount)
+    }
+}

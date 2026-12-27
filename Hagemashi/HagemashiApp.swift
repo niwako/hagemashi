@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 @main
@@ -6,5 +7,6 @@ struct HagemashiApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: [Emotion.self, Note.self])
     }
 }
