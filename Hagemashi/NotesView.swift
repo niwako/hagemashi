@@ -5,7 +5,7 @@ import SwiftUI
 struct NotesView: View {
     @Query(sort: \Note.createdAt) private var notes: [Note]
     @Environment(\.modelContext) private var modelContext
-    @State private var isAdding = false
+    @State private var addingKind: Note.Kind?
     @State private var editingNote: Note?
 
     var body: some View {
@@ -17,60 +17,62 @@ struct NotesView: View {
                     list
                 }
             }
-            .navigationTitle("My Words")
+            .navigationTitle("My Collection")
             .toolbar {
                 if !notes.isEmpty {
-                    Button("Add Words", systemImage: "plus") { isAdding = true }
+                    Button("Add Entry", systemImage: "plus") { addingKind = .encouragement }
                 }
             }
-            .sheet(isPresented: $isAdding) { NoteEditor() }
+            .sheet(item: $addingKind) { NoteEditor(kind: $0) }
             .sheet(item: $editingNote) { NoteEditor(note: $0) }
         }
     }
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Label("Write something kind", systemImage: "text.bubble")
+            Label("Start your collection", systemImage: "square.stack")
         } description: {
-            Text("Add words and accomplishments you'd want to see. Any of them can come up for any emotion.")
+            Text("Add encouraging words, accomplishments, memories, values and what makes you happy. Any of them can come up for any emotion.")
         } actions: {
-            Button("Add Words") { isAdding = true }
+            Button("Add Entry") { addingKind = .encouragement }
                 .buttonStyle(.borderedProminent)
         }
     }
 
     private var list: some View {
         List {
-            section("Words", notes: notes.filter { !$0.isAccomplishment })
-            section("Accomplishments", notes: notes.filter(\.isAccomplishment))
+            ForEach(Note.Kind.allCases) { kind in
+                section(kind, notes: notes.filter { $0.kind == kind })
+            }
         }
     }
 
-    @ViewBuilder
-    private func section(_ title: LocalizedStringKey, notes: [Note]) -> some View {
-        if !notes.isEmpty {
-            Section(title) {
-                ForEach(notes) { note in
-                    Button { editingNote = note } label: {
-                        HStack(spacing: 12) {
-                            if let photo = note.photo, let image = UIImage(data: photo) {
-                                Image(uiImage: image)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 48, height: 48)
-                                    .clipShape(.rect(cornerRadius: 8))
-                                    .accessibilityHidden(true)
-                            }
-                            Text(note.text)
-                                .foregroundStyle(Color.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+    private func section(_ kind: Note.Kind, notes: [Note]) -> some View {
+        Section(kind.title) {
+            ForEach(notes) { note in
+                Button { editingNote = note } label: {
+                    HStack(spacing: 12) {
+                        if let photo = note.photo, let image = UIImage(data: photo) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 48, height: 48)
+                                .clipShape(.rect(cornerRadius: 8))
+                                .accessibilityHidden(true)
                         }
+                        Text(note.text)
+                            .foregroundStyle(Color.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .onDelete { offsets in
-                    for index in offsets { modelContext.delete(notes[index]) }
-                    try? modelContext.save()
-                }
+            }
+            .onDelete { offsets in
+                for index in offsets { modelContext.delete(notes[index]) }
+                try? modelContext.save()
+            }
+            // Keep empty sections visible, so people know they're there.
+            if notes.isEmpty {
+                Button("Add Entry", systemImage: "plus") { addingKind = kind }
             }
         }
     }

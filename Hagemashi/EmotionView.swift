@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Shows the user's words and accomplishments one at a time, starting with those most likely to
+/// Shows what the user has collected, one at a time, starting with those most likely to
 /// help with an emotion.
 struct EmotionView: View {
     let emotion: Emotion
@@ -76,8 +76,9 @@ struct EmotionView: View {
                         .font(.system(size: 72))
                 }
                 VStack(spacing: 12) {
-                    if note.isAccomplishment {
-                        Text("Accomplishment")
+                    // Encouraging words speak for themselves.
+                    if note.kind != .encouragement {
+                        Text(note.kind.title)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -146,9 +147,9 @@ struct EmotionView: View {
         ContentUnavailableView {
             Label("Nothing written yet", systemImage: "text.bubble")
         } description: {
-            Text("Add words you'd want to see. They can come up for any emotion.")
+            Text("Add something you'd want to see. It can come up for any emotion.")
         } actions: {
-            Button("Add Words") { isAddingNote = true }
+            Button("Add Entry") { isAddingNote = true }
                 .buttonStyle(.borderedProminent)
         }
     }

@@ -40,7 +40,7 @@ struct EmotionEditor: View {
                             isConfirmingDelete = true
                         }
                         .confirmationDialog(
-                            "Delete this emotion and its feedback? Your words and accomplishments will be kept.",
+                            "Delete this emotion and its feedback? Your collection will be kept.",
                             isPresented: $isConfirmingDelete,
                             titleVisibility: .visible
                         ) {

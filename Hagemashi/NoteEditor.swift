@@ -2,13 +2,13 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
-/// Adds words or an accomplishment, or edits an existing one.
+/// Adds a note of any kind, or edits an existing one.
 struct NoteEditor: View {
     private let note: Note?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @State private var isAccomplishment: Bool
+    @State private var kind: Note.Kind
     @State private var text: String
     @State private var photo: Data?
     @State private var pickedItem: PhotosPickerItem?
@@ -18,9 +18,10 @@ struct NoteEditor: View {
     @State private var isShowingSaveError = false
     @FocusState private var isTextFocused: Bool
 
-    init(note: Note? = nil) {
+    /// Pass a kind to start a new note of that kind.
+    init(note: Note? = nil, kind: Note.Kind = .encouragement) {
         self.note = note
-        _isAccomplishment = State(initialValue: note?.isAccomplishment ?? false)
+        _kind = State(initialValue: note?.kind ?? kind)
         _text = State(initialValue: note?.text ?? "")
         _photo = State(initialValue: note?.photo)
     }
@@ -28,26 +29,22 @@ struct NoteEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Type", selection: $isAccomplishment) {
-                    Text("Words").tag(false)
-                    Text("Accomplishment").tag(true)
+                Picker("Type", selection: $kind) {
+                    ForEach(Note.Kind.allCases) { Text($0.title) }
                 }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .pickerStyle(.inline)
+                .labelsHidden()
 
                 Section {
-                    TextField(placeholder, text: $text, axis: .vertical)
+                    TextField(kind.example, text: $text, axis: .vertical)
                         .focused($isTextFocused)
                 } footer: {
                     Text("This can come up for any emotion. Your feedback teaches Hagemashi which ones it helps with.")
                 }
 
-                if isAccomplishment {
-                    photoSection
-                }
+                photoSection
             }
-            .navigationTitle(title)
+            .navigationTitle(note == nil ? "New Entry" : "Edit Entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -70,7 +67,7 @@ struct NoteEditor: View {
             .interactiveDismissDisabled(hasChanges)
             .alert("Couldn't save", isPresented: $isShowingSaveError) {
             } message: {
-                Text("Your words are still here. Please try saving again.")
+                Text("Your entry is still here. Please try saving again.")
             }
             .alert("Couldn't add that photo", isPresented: $isShowingPhotoError) {
             } message: {
@@ -126,39 +123,22 @@ struct NoteEditor: View {
         }
     }
 
-    private var title: LocalizedStringKey {
-        if isAccomplishment {
-            note == nil ? "New Accomplishment" : "Edit Accomplishment"
-        } else {
-            note == nil ? "New Words" : "Edit Words"
-        }
-    }
-
-    private var placeholder: LocalizedStringKey {
-        isAccomplishment ? "I passed the CPA exam" : "It's okay to feel this way"
-    }
-
-    /// Leaves the photo out if the user switched to a type that doesn't have one.
-    private var photoToSave: Data? {
-        isAccomplishment ? photo : nil
-    }
-
     private var trimmedText: String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var hasChanges: Bool {
-        trimmedText != (note?.text ?? "") || photoToSave != note?.photo
-            || (note != nil && isAccomplishment != note?.isAccomplishment)
+        trimmedText != (note?.text ?? "") || photo != note?.photo
+            || (note != nil && kind != note?.kind)
     }
 
     private func save() {
         if let note {
-            note.isAccomplishment = isAccomplishment
+            note.kind = kind
             note.text = trimmedText
-            note.photo = photoToSave
+            note.photo = photo
         } else {
-            modelContext.insert(Note(text: trimmedText, isAccomplishment: isAccomplishment, photo: photoToSave))
+            modelContext.insert(Note(kind: kind, text: trimmedText, photo: photo))
         }
 
         // Save now rather than waiting for autosave, so closing the app can't lose it.
@@ -168,6 +148,24 @@ struct NoteEditor: View {
         } catch {
             modelContext.rollback()
             isShowingSaveError = true
+        }
+    }
+}
+
+extension Note.Kind {
+    var title: LocalizedStringKey {
+        switch self {
+        case .encouragement: "Encouraging Words"
+        case .accomplishmentOrMemory: "Accomplishments and Memories"
+        case .valueOrHappiness: "My Values and Sources of Happiness"
+        }
+    }
+
+    var example: LocalizedStringKey {
+        switch self {
+        case .encouragement: "It's okay to feel this way"
+        case .accomplishmentOrMemory: "I passed the CPA exam"
+        case .valueOrHappiness: "Sharing good food"
         }
     }
 }

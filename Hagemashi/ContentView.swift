@@ -7,7 +7,7 @@ struct ContentView: View {
             Tab("Feelings", systemImage: "heart") {
                 FeelingsView()
             }
-            Tab("My Words", systemImage: "text.bubble") {
+            Tab("My Collection", systemImage: "square.stack") {
                 NotesView()
             }
         }

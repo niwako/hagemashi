@@ -2,7 +2,7 @@ import ImageIO
 import SwiftUI
 import UIKit
 
-/// A photo saved with an accomplishment.
+/// A photo saved with a note.
 struct NotePhoto: View {
     let data: Data
 
