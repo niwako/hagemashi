@@ -32,7 +32,7 @@ struct NotesView: View {
         ContentUnavailableView {
             Label("Write something kind", systemImage: "text.bubble")
         } description: {
-            Text("Add messages and reminders you'd want to see. Any of them can come up for any emotion.")
+            Text("Add words and accomplishments you'd want to see. Any of them can come up for any emotion.")
         } actions: {
             Button("Add Words") { isAdding = true }
                 .buttonStyle(.borderedProminent)
@@ -41,25 +41,34 @@ struct NotesView: View {
 
     private var list: some View {
         List {
-            section("Messages", kind: .message)
-            section("Reminders", kind: .reminder)
+            section("Words", notes: notes.filter { !$0.isAccomplishment })
+            section("Accomplishments", notes: notes.filter(\.isAccomplishment))
         }
     }
 
     @ViewBuilder
-    private func section(_ title: LocalizedStringKey, kind: Note.Kind) -> some View {
-        let matching = notes.filter { $0.kind == kind }
-        if !matching.isEmpty {
+    private func section(_ title: LocalizedStringKey, notes: [Note]) -> some View {
+        if !notes.isEmpty {
             Section(title) {
-                ForEach(matching) { note in
+                ForEach(notes) { note in
                     Button { editingNote = note } label: {
-                        Text(note.text)
-                            .foregroundStyle(Color.primary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 12) {
+                            if let photo = note.photo, let image = UIImage(data: photo) {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 48, height: 48)
+                                    .clipShape(.rect(cornerRadius: 8))
+                                    .accessibilityHidden(true)
+                            }
+                            Text(note.text)
+                                .foregroundStyle(Color.primary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
                 .onDelete { offsets in
-                    for index in offsets { modelContext.delete(matching[index]) }
+                    for index in offsets { modelContext.delete(notes[index]) }
                     try? modelContext.save()
                 }
             }

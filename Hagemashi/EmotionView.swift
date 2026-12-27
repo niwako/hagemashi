@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Shows the user's messages and reminders one at a time, starting with those most likely to
+/// Shows the user's words and accomplishments one at a time, starting with those most likely to
 /// help with an emotion.
 struct EmotionView: View {
     let emotion: Emotion
@@ -13,6 +13,9 @@ struct EmotionView: View {
     @State private var upcoming: [PersistentIdentifier] = []
     /// Ratings given since this screen opened. Each note counts once per visit.
     @State private var ratings: [PersistentIdentifier: Rating] = [:]
+    /// Rated notes, most recent last.
+    @State private var ratedIDs: [PersistentIdentifier] = []
+    @State private var ending: SessionEnding?
     @State private var isEditing = false
     @State private var isAddingNote = false
     @State private var isDeleting = false
@@ -25,7 +28,10 @@ struct EmotionView: View {
 
     var body: some View {
         Group {
-            if let current {
+            if let ending {
+                ClosingView(ending: ending) { dismiss() }
+                    .transition(.opacity)
+            } else if let current {
                 noteView(current)
             } else {
                 emptyState
@@ -43,6 +49,8 @@ struct EmotionView: View {
             NoteEditor()
         }
         .toolbarVisibility(.hidden, for: .tabBar)
+        .toolbarVisibility(ending == nil ? .automatic : .hidden, for: .navigationBar)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: ending)
         .alert("Couldn't save your feedback", isPresented: $isShowingSaveError) {
         } message: {
             Text("Please try again.")
@@ -58,49 +66,87 @@ struct EmotionView: View {
     }
 
     private func noteView(_ note: Note) -> some View {
-        ScrollView {
+        CenteredScrollView {
             VStack(spacing: 24) {
-                EmotionIcon(emoji: emotion.emoji)
-                    .font(.system(size: 72))
+                if let photo = note.photo {
+                    NotePhoto(data: photo)
+                        .frame(maxHeight: 320)
+                } else {
+                    EmotionIcon(emoji: emotion.emoji)
+                        .font(.system(size: 72))
+                }
                 VStack(spacing: 12) {
-                    Text(note.kind == .message ? "Message" : "Reminder")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if note.isAccomplishment {
+                        Text("Accomplishment")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                     Text(note.text)
                         .font(.title2.weight(.medium))
                 }
-                .multilineTextAlignment(.center)
 
                 RatingPicker(rating: ratings[note.persistentModelID]) { rate(note, $0) }
                     .padding(.top, 16)
             }
             .id(note.persistentModelID)
             .transition(.opacity)
-            .padding(24)
-            .frame(maxWidth: .infinity)
+        } actions: {
+            sessionButtons(suggestsFinishing: ratings[note.persistentModelID] == .aLot)
         }
-        .defaultScrollAnchor(.center, for: .alignment)
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
+    }
+
+    /// The buttons stay in place, and only their emphasis changes once something has helped a lot.
+    private func sessionButtons(suggestsFinishing: Bool) -> some View {
+        VStack(spacing: 12) {
             if notes.count > 1 {
-                Button {
+                sessionButton("Show another", isProminent: !suggestsFinishing) {
                     withAnimation { showNext() }
-                } label: {
-                    Text("Show another")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding()
+            }
+            sessionButton("I'm done for now", isProminent: suggestsFinishing) {
+                withAnimation(.easeInOut(duration: 0.8)) { ending = sessionEnding() }
             }
         }
+        .controlSize(.large)
+    }
+
+    @ViewBuilder
+    private func sessionButton(
+        _ title: LocalizedStringKey,
+        isProminent: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        let button = Button(action: action) {
+            Text(title)
+                .frame(maxWidth: .infinity)
+        }
+        if isProminent {
+            button.buttonStyle(.borderedProminent)
+        } else {
+            button.buttonStyle(.bordered)
+        }
+    }
+
+    private func sessionEnding() -> SessionEnding {
+        let rated = ratedIDs.reversed().compactMap { id in
+            notes.first { $0.persistentModelID == id }
+        }
+        guard !rated.isEmpty else { return .notRated }
+
+        // Prefer the highest rating, then the most recent.
+        for rating in [Rating.aLot, .aLittle] {
+            if let note = rated.first(where: { ratings[$0.persistentModelID] == rating }) {
+                return .helped(note.text, photo: note.photo)
+            }
+        }
+        return .nothingHelped
     }
 
     private var emptyState: some View {
         ContentUnavailableView {
             Label("Nothing written yet", systemImage: "text.bubble")
         } description: {
-            Text("Add a message or reminder. It can come up for any emotion.")
+            Text("Add words you'd want to see. They can come up for any emotion.")
         } actions: {
             Button("Add Words") { isAddingNote = true }
                 .buttonStyle(.borderedProminent)
@@ -124,6 +170,8 @@ struct EmotionView: View {
         do {
             try modelContext.save()
             ratings[id] = rating
+            ratedIDs.removeAll { $0 == id }
+            ratedIDs.append(id)
         } catch {
             modelContext.rollback()
             isShowingSaveError = true

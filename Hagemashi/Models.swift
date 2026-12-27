@@ -52,21 +52,20 @@ final class Emotion {
     }
 }
 
-/// A message or reminder the user wrote. It can be shown for any emotion.
+/// Something the user wrote to see later. It can be shown for any emotion.
 @Model
 final class Note {
-    enum Kind: String, Codable, CaseIterable {
-        case message, reminder
-    }
-
-    var kind: Kind
     var text: String
+    var isAccomplishment: Bool = false
+    /// Only accomplishments have photos.
+    @Attribute(.externalStorage) var photo: Data?
     var createdAt: Date = Date.now
     @Relationship(deleteRule: .cascade, inverse: \NoteScore.note) private var scores: [NoteScore] = []
 
-    init(kind: Kind, text: String) {
-        self.kind = kind
+    init(text: String, isAccomplishment: Bool, photo: Data? = nil) {
         self.text = text
+        self.isAccomplishment = isAccomplishment
+        self.photo = photo
     }
 }
 

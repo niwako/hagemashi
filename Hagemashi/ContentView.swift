@@ -29,6 +29,10 @@ private struct FeelingsView: View {
                     picker
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                SupportButton()
+                    .padding()
+            }
             .toolbar {
                 if !emotions.isEmpty {
                     Button("Add Emotion", systemImage: "plus") {

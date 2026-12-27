@@ -1,6 +1,6 @@
 import Foundation
 
-/// How much a message or reminder helped, as rated by the user.
+/// How much some words or an accomplishment helped, as rated by the user.
 enum Rating: Int, CaseIterable, Identifiable {
     case notReally, aLittle, aLot
 
@@ -12,7 +12,7 @@ enum Rating: Int, CaseIterable, Identifiable {
     static let maximumPoints = 2
 }
 
-/// What the ratings so far say about one message or reminder.
+/// What the ratings so far say about one note.
 struct Helpfulness {
     var points = 0
     var ratingCount = 0
