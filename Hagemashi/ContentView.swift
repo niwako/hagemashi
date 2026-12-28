@@ -2,14 +2,38 @@ import SwiftData
 import SwiftUI
 
 struct ContentView: View {
+    private enum Screen {
+        case feelings, collection
+    }
+
+    @Environment(CheckIns.self) private var checkIns
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var screen = Screen.feelings
+    @State private var isAddingEntry = false
+
     var body: some View {
-        TabView {
-            Tab("Feelings", systemImage: "heart") {
+        TabView(selection: $screen) {
+            Tab("Feelings", systemImage: "heart", value: .feelings) {
                 FeelingsView()
             }
-            Tab("My Collection", systemImage: "square.stack") {
+            Tab("My Collection", systemImage: "square.stack", value: .collection) {
                 NotesView()
             }
+        }
+        .sheet(isPresented: $isAddingEntry) { NoteEditor() }
+        .onChange(of: checkIns.destination, initial: true) { _, destination in
+            guard let destination else { return }
+            switch destination {
+            case .feelings:
+                screen = .feelings
+            case .newEntry:
+                screen = .collection
+                isAddingEntry = true
+            }
+            checkIns.destination = nil
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { Task { await checkIns.refresh() } }
         }
     }
 }
@@ -17,6 +41,10 @@ struct ContentView: View {
 /// Asks how the user is feeling, using the emotions they added.
 private struct FeelingsView: View {
     @Query(sort: \Emotion.createdAt) private var emotions: [Emotion]
+    @Environment(CheckIns.self) private var checkIns
+    @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
+    @State private var isShowingWelcome = false
+    @State private var isShowingCheckIns = false
     @State private var isAddingEmotion = false
     @ScaledMetric private var minimumCardWidth = 140.0
 
@@ -34,9 +62,19 @@ private struct FeelingsView: View {
                     .padding()
             }
             .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button("How It Works", systemImage: "questionmark") {
+                        isShowingWelcome = true
+                    }
+                    Button("Check-Ins", systemImage: "bell") {
+                        isShowingCheckIns = true
+                    }
+                }
                 if !emotions.isEmpty {
-                    Button("Add Emotion", systemImage: "plus") {
-                        isAddingEmotion = true
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Add Emotion", systemImage: "plus") {
+                            isAddingEmotion = true
+                        }
                     }
                 }
             }
@@ -46,7 +84,23 @@ private struct FeelingsView: View {
             .sheet(isPresented: $isAddingEmotion) {
                 EmotionEditor()
             }
+            .sheet(isPresented: $isShowingWelcome, onDismiss: welcomeDismissed) {
+                WelcomeView()
+            }
+            .sheet(isPresented: $isShowingCheckIns) {
+                CheckInSettingsView()
+            }
+            .onAppear {
+                if !hasSeenWelcome { isShowingWelcome = true }
+            }
         }
+    }
+
+    private func welcomeDismissed() {
+        // Ask about notifications only the first time, once the instructions have explained them.
+        guard !hasSeenWelcome else { return }
+        hasSeenWelcome = true
+        Task { await checkIns.turnOn() }
     }
 
     private var emptyState: some View {
@@ -124,4 +178,5 @@ struct EmotionIcon: View {
 #Preview {
     ContentView()
         .modelContainer(for: [Emotion.self, Note.self], inMemory: true)
+        .environment(CheckIns())
 }
