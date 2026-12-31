@@ -157,7 +157,8 @@ extension Note.Kind {
         switch self {
         case .encouragement: "Encouraging Words"
         case .accomplishmentOrMemory: "Accomplishments and Memories"
-        case .valueOrHappiness: "My Values and Sources of Happiness"
+        case .identityValueOrHappiness: "My Identity, Values, and Sources of Happiness"
+        case .gratitude: "I'm Grateful For"
         }
     }
 
@@ -165,7 +166,8 @@ extension Note.Kind {
         switch self {
         case .encouragement: "It's okay to feel this way"
         case .accomplishmentOrMemory: "I passed the CPA exam"
-        case .valueOrHappiness: "Sharing good food"
+        case .identityValueOrHappiness: "Sharing good food"
+        case .gratitude: "A friend who always listens"
         }
     }
 }

@@ -17,18 +17,18 @@ struct WelcomeView: View {
 
                 VStack(alignment: .leading, spacing: 24) {
                     step(
-                        "Add your emotions",
-                        "Name the feelings you'd like support with, such as anxious or lonely.",
+                        "Make the emotions yours",
+                        "Common feelings are ready to use. Add your own or delete any.",
                         systemImage: "heart"
                     )
                     step(
                         "Build your collection",
-                        "Save encouraging words, accomplishments, memories and what makes you happy. Add photos if you like.",
+                        "Replace the examples with your own words, accomplishments, values and gratitude. Add photos if you like.",
                         systemImage: "square.stack"
                     )
                     step(
                         "Check in with yourself",
-                        "Choose how you're feeling to see something from your collection. If you allow notifications, Hagemashi will ask three times a day.",
+                        "Choose how you're feeling to see something from your collection. If you allow notifications, Hagemashi will ask three times a day, or whenever you choose.",
                         systemImage: "hand.tap"
                     )
                     step(

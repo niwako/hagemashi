@@ -56,16 +56,17 @@ final class Emotion {
 @Model
 final class Note {
     enum Kind: CaseIterable, Identifiable {
-        case encouragement, accomplishmentOrMemory, valueOrHappiness
+        case encouragement, accomplishmentOrMemory, identityValueOrHappiness, gratitude
 
         var id: Self { self }
     }
 
     var text: String
-    // How `kind` is stored. Kept as separate values so notes saved before the third kind was added
+    // How `kind` is stored. Kept as separate values so notes saved before a kind was added
     // still load without a migration.
     private var isAccomplishment: Bool = false
     private var isHappiness: Bool = false
+    private var isGratitude: Bool = false
     @Attribute(.externalStorage) var photo: Data?
     var createdAt: Date = Date.now
     @Relationship(deleteRule: .cascade, inverse: \NoteScore.note) private var scores: [NoteScore] = []
@@ -78,13 +79,15 @@ final class Note {
 
     var kind: Kind {
         get {
-            if isHappiness { .valueOrHappiness }
+            if isGratitude { .gratitude }
+            else if isHappiness { .identityValueOrHappiness }
             else if isAccomplishment { .accomplishmentOrMemory }
             else { .encouragement }
         }
         set {
             isAccomplishment = newValue == .accomplishmentOrMemory
-            isHappiness = newValue == .valueOrHappiness
+            isHappiness = newValue == .identityValueOrHappiness
+            isGratitude = newValue == .gratitude
         }
     }
 }

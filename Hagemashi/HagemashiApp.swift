@@ -11,6 +11,10 @@ struct HagemashiApp: App {
             ContentView()
                 .environment(checkIns)
         }
-        .modelContainer(for: [Emotion.self, Note.self])
+        .modelContainer(for: [Emotion.self, Note.self]) { result in
+            if case .success(let container) = result {
+                StarterContent.addIfNeeded(to: container.mainContext)
+            }
+        }
     }
 }

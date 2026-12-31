@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Turns the daily check-ins on or off.
+/// Turns the daily check-ins on or off, and sets when they arrive.
 struct CheckInSettingsView: View {
     @Environment(CheckIns.self) private var checkIns
     @Environment(\.dismiss) private var dismiss
@@ -28,15 +28,10 @@ struct CheckInSettingsView: View {
                         Text("Notifications are turned off for Hagemashi. Allow them in Settings to get check-ins.")
                     }
                 } else if checkIns.isEnabled {
-                    Section("Every Day") {
-                        ForEach(CheckIns.daily) { checkIn in
-                            if let time = Calendar.current.date(from: checkIn.timeOfDay) {
-                                Text(time, format: .dateTime.hour().minute())
-                            }
-                        }
-                    }
+                    timesSection
                 }
             }
+            .onDisappear { checkIns.sortTimes() }
             .navigationTitle("Check-Ins")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -44,6 +39,29 @@ struct CheckInSettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+        }
+    }
+
+    private var timesSection: some View {
+        @Bindable var checkIns = checkIns
+        return Section {
+            ForEach($checkIns.times) { $time in
+                DatePicker(
+                    time.partOfDay.title,
+                    selection: $time.date,
+                    displayedComponents: .hourAndMinute
+                )
+                // The switch above turns off the last one.
+                .deleteDisabled(checkIns.times.count == 1)
+            }
+            .onDelete { checkIns.times.remove(atOffsets: $0) }
+
+            Button("Add a Time", systemImage: "plus") { checkIns.addTime() }
+                .disabled(checkIns.times.count >= CheckIns.maximumCount)
+        } header: {
+            Text("Every Day")
+        } footer: {
+            Text("Tap a time to change it, or swipe left to remove it. You can have up to \(CheckIns.maximumCount) a day.")
         }
     }
 
@@ -56,6 +74,28 @@ struct CheckInSettingsView: View {
             } else {
                 checkIns.turnOff()
             }
+        }
+    }
+}
+
+private extension CheckIns.PartOfDay {
+    var title: LocalizedStringKey {
+        switch self {
+        case .morning: "Morning"
+        case .afternoon: "Afternoon"
+        case .evening: "Evening"
+        }
+    }
+}
+
+private extension CheckIns.Time {
+    /// Today at this time, for the time picker.
+    var date: Date {
+        get { Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: .now) ?? .now }
+        set {
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: newValue)
+            hour = parts.hour ?? hour
+            minute = parts.minute ?? minute
         }
     }
 }

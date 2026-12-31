@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Everything the user has written. Any of it can come up for any emotion.
 struct NotesView: View {
+    let onFinish: () -> Void
+
     @Query(sort: \Note.createdAt) private var notes: [Note]
     @Environment(\.modelContext) private var modelContext
     @State private var addingKind: Note.Kind?
@@ -16,6 +18,12 @@ struct NotesView: View {
                 } else {
                     list
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button("I'm done for now", action: onFinish)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .padding()
             }
             .navigationTitle("My Collection")
             .toolbar {
@@ -32,7 +40,7 @@ struct NotesView: View {
         ContentUnavailableView {
             Label("Start your collection", systemImage: "square.stack")
         } description: {
-            Text("Add encouraging words, accomplishments, memories, values and what makes you happy. Any of them can come up for any emotion.")
+            Text("Add encouraging words, accomplishments, memories, values, what makes you happy and what you're grateful for. Any of them can come up for any emotion.")
         } actions: {
             Button("Add Entry") { addingKind = .encouragement }
                 .buttonStyle(.borderedProminent)
@@ -79,6 +87,6 @@ struct NotesView: View {
 }
 
 #Preview {
-    NotesView()
+    NotesView {}
         .modelContainer(for: [Emotion.self, Note.self], inMemory: true)
 }

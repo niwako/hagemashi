@@ -10,6 +10,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var screen = Screen.feelings
     @State private var isAddingEntry = false
+    @State private var isShowingGoodbye = false
 
     var body: some View {
         TabView(selection: $screen) {
@@ -17,10 +18,13 @@ struct ContentView: View {
                 FeelingsView()
             }
             Tab("My Collection", systemImage: "square.stack", value: .collection) {
-                NotesView()
+                NotesView { isShowingGoodbye = true }
             }
         }
         .sheet(isPresented: $isAddingEntry) { NoteEditor() }
+        .fullScreenCover(isPresented: $isShowingGoodbye) {
+            GoodbyeView { isShowingGoodbye = false }
+        }
         .onChange(of: checkIns.destination, initial: true) { _, destination in
             guard let destination else { return }
             switch destination {
@@ -34,13 +38,18 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await checkIns.refresh() } }
+            // After saying goodbye, the next visit starts fresh.
+            if phase == .background, isShowingGoodbye {
+                isShowingGoodbye = false
+                screen = .feelings
+            }
         }
     }
 }
 
-/// Asks how the user is feeling, using the emotions they added.
+/// Asks how the user is feeling, using the emotions in their list.
 private struct FeelingsView: View {
-    @Query(sort: \Emotion.createdAt) private var emotions: [Emotion]
+    @Query(sort: [SortDescriptor(\Emotion.name, comparator: .localizedStandard)]) private var emotions: [Emotion]
     @Environment(CheckIns.self) private var checkIns
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
     @State private var isShowingWelcome = false
@@ -58,7 +67,9 @@ private struct FeelingsView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
+                // Glass keeps the link readable while emotions scroll behind it.
                 SupportButton()
+                    .buttonStyle(.glass)
                     .padding()
             }
             .toolbar {
