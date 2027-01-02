@@ -6,6 +6,8 @@ enum SessionEnding: Equatable {
     case helped(String, photo: Data?)
     case nothingHelped
     case notRated
+    /// The user added a good moment to their collection.
+    case savedMoment
 }
 
 /// A calm end to a session.
@@ -37,6 +39,11 @@ struct ClosingView: View {
                 case .notRated:
                     Text("Thanks for checking in with yourself.")
                         .font(.title2.weight(.medium))
+                case .savedMoment:
+                    Text("Saved to My Collection")
+                        .font(.title2.weight(.medium))
+                    Text("It'll be there when you need it.")
+                        .foregroundStyle(.secondary)
                 case .nothingHelped:
                     Text("Some feelings need more than words, and that's okay.")
                         .font(.title2.weight(.medium))

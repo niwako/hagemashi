@@ -1,8 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// Shows what the user has collected, one at a time, starting with those most likely to
-/// help with an emotion.
+/// For a positive emotion, offers to save the moment. Otherwise, shows what the user has
+/// collected, one at a time, starting with what's most likely to help.
 struct EmotionView: View {
     let emotion: Emotion
 
@@ -18,6 +18,8 @@ struct EmotionView: View {
     @State private var ending: SessionEnding?
     @State private var isEditing = false
     @State private var isAddingNote = false
+    @State private var isSavingMoment = false
+    @State private var hasSavedMoment = false
     @State private var isDeleting = false
     @State private var isShowingSaveError = false
 
@@ -31,6 +33,12 @@ struct EmotionView: View {
             if let ending {
                 ClosingView(ending: ending) { dismiss() }
                     .transition(.opacity)
+            } else if emotion.group.isPositive {
+                SaveMomentView(emotion: emotion) {
+                    isSavingMoment = true
+                } onDecline: {
+                    end(with: .notRated)
+                }
             } else if let current {
                 noteView(current)
             } else {
@@ -47,6 +55,11 @@ struct EmotionView: View {
         }
         .sheet(isPresented: $isAddingNote, onDismiss: showNextIfNeeded) {
             NoteEditor()
+        }
+        .sheet(isPresented: $isSavingMoment, onDismiss: momentEditorDismissed) {
+            NoteEditor(kind: emotion.name == "Grateful" ? .gratitude : .accomplishmentOrMemory) {
+                hasSavedMoment = true
+            }
         }
         .toolbarVisibility(.hidden, for: .tabBar)
         .toolbarVisibility(ending == nil ? .automatic : .hidden, for: .navigationBar)
@@ -105,7 +118,7 @@ struct EmotionView: View {
                 }
             }
             sessionButton("I'm done for now", isProminent: suggestsFinishing) {
-                withAnimation(.easeInOut(duration: 0.8)) { ending = sessionEnding() }
+                end(with: sessionEnding())
             }
         }
         .controlSize(.large)
@@ -128,6 +141,10 @@ struct EmotionView: View {
         }
     }
 
+    private func end(with ending: SessionEnding) {
+        withAnimation(.easeInOut(duration: 0.8)) { self.ending = ending }
+    }
+
     private func sessionEnding() -> SessionEnding {
         let rated = ratedIDs.reversed().compactMap { id in
             notes.first { $0.persistentModelID == id }
@@ -147,7 +164,7 @@ struct EmotionView: View {
         ContentUnavailableView {
             Label("Nothing written yet", systemImage: "text.bubble")
         } description: {
-            Text("Add something you'd want to see. It can come up for any emotion.")
+            Text("Add something you'd want to see. It can come up whenever you need encouragement.")
         } actions: {
             Button("Add Entry") { isAddingNote = true }
                 .buttonStyle(.borderedProminent)
@@ -181,6 +198,10 @@ struct EmotionView: View {
 
     private func editorDismissed() {
         if isDeleting { dismiss() }
+    }
+
+    private func momentEditorDismissed() {
+        if hasSavedMoment { end(with: .savedMoment) }
     }
 
     private func showNextIfNeeded() {

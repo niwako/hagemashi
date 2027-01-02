@@ -134,19 +134,37 @@ private struct FeelingsView: View {
                     .font(.largeTitle.bold())
                     .accessibilityAddTraits(.isHeader)
 
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: minimumCardWidth), spacing: 12)],
-                    spacing: 12
-                ) {
-                    ForEach(emotions) { emotion in
-                        NavigationLink(value: emotion) {
-                            EmotionCard(emotion: emotion)
+                let emotionsByGroup = Dictionary(grouping: emotions, by: \.group)
+                ForEach(EmotionGroup.allCases) { group in
+                    if let members = emotionsByGroup[group] {
+                        VStack(alignment: .leading, spacing: 12) {
+                            // "Other" means nothing when there's nothing to compare it with.
+                            if group != .other || emotionsByGroup.count > 1 {
+                                Text(group.title)
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
+                            cards(for: members)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
             .padding()
+        }
+    }
+
+    private func cards(for emotions: [Emotion]) -> some View {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: minimumCardWidth), spacing: 12)],
+            spacing: 12
+        ) {
+            ForEach(emotions) { emotion in
+                NavigationLink(value: emotion) {
+                    EmotionCard(emotion: emotion)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }

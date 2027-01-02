@@ -5,7 +5,7 @@ Hagemashi (励まし, Japanese for "encouragement") is an iPhone and iPad app th
 ## How it works
 
 1. **Choose how you're feeling.** Start with the ready-made emotions, or add your own.
-2. **See something from your collection.** Save encouraging words, accomplishments, memories, values, sources of happiness and things you're grateful for, with photos if you like.
+2. **See something from your collection.** When a feeling is positive, Hagemashi offers to save the moment instead. Save encouraging words, accomplishments, memories, values, sources of happiness and things you're grateful for, with photos if you like.
 3. **Say whether it helped.** Hagemashi learns what helps with each emotion and shows it first more often.
 4. **Finish when you're ready.** A short closing screen leaves you with the words that helped most.
 

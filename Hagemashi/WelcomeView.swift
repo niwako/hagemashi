@@ -28,7 +28,7 @@ struct WelcomeView: View {
                     )
                     step(
                         "Check in with yourself",
-                        "Choose how you're feeling to see something from your collection. If you allow notifications, Hagemashi will ask three times a day, or whenever you choose.",
+                        "On hard days, see something from your collection. On good ones, save the moment. Notifications can ask three times a day, or when you choose.",
                         systemImage: "hand.tap"
                     )
                     step(

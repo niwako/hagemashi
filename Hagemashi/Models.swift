@@ -7,12 +7,22 @@ final class Emotion {
     var name: String
     var emoji: String
     var createdAt: Date
+    /// How `group` is stored. Empty for emotions saved before groups existed.
+    private var groupName: String?
     @Relationship(deleteRule: .cascade, inverse: \NoteScore.emotion) private var scores: [NoteScore] = []
 
-    init(name: String, emoji: String = "") {
+    init(name: String, emoji: String = "", group: EmotionGroup) {
         self.name = name
         self.emoji = emoji
         self.createdAt = .now
+        self.groupName = group.rawValue
+    }
+
+    var group: EmotionGroup {
+        get {
+            groupName.flatMap(EmotionGroup.init) ?? EmotionGroup.suggested(for: name) ?? .other
+        }
+        set { groupName = newValue.rawValue }
     }
 
     /// The given notes, with those likely to help most with this emotion first.
@@ -52,7 +62,7 @@ final class Emotion {
     }
 }
 
-/// Something the user wrote to see later. It can be shown for any emotion.
+/// Something the user wrote to see later. It can be shown for any emotion that isn't positive.
 @Model
 final class Note {
     enum Kind: CaseIterable, Identifiable {

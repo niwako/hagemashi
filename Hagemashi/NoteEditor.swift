@@ -5,6 +5,7 @@ import SwiftUI
 /// Adds a note of any kind, or edits an existing one.
 struct NoteEditor: View {
     private let note: Note?
+    private let onSave: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -19,8 +20,9 @@ struct NoteEditor: View {
     @FocusState private var isTextFocused: Bool
 
     /// Pass a kind to start a new note of that kind.
-    init(note: Note? = nil, kind: Note.Kind = .encouragement) {
+    init(note: Note? = nil, kind: Note.Kind = .encouragement, onSave: @escaping () -> Void = {}) {
         self.note = note
+        self.onSave = onSave
         _kind = State(initialValue: note?.kind ?? kind)
         _text = State(initialValue: note?.text ?? "")
         _photo = State(initialValue: note?.photo)
@@ -39,7 +41,7 @@ struct NoteEditor: View {
                     TextField(kind.example, text: $text, axis: .vertical)
                         .focused($isTextFocused)
                 } footer: {
-                    Text("This can come up for any emotion. Your feedback teaches Hagemashi which ones it helps with.")
+                    Text("This can come up whenever you need encouragement. Your feedback teaches Hagemashi which emotions it helps with.")
                 }
 
                 photoSection
@@ -144,6 +146,7 @@ struct NoteEditor: View {
         // Save now rather than waiting for autosave, so closing the app can't lose it.
         do {
             try modelContext.save()
+            onSave()
             dismiss()
         } catch {
             modelContext.rollback()
